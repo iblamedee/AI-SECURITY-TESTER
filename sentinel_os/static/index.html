@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentinelOS | AI Security Orchestrator & Audit Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #0b0f19;
+            --bg-surface: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-card-hover: rgba(31, 41, 55, 0.8);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-highlight: rgba(99, 102, 241, 0.3);
+            
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --primary-glow: rgba(99, 102, 241, 0.25);
+            
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --text-dim: #6b7280;
+
+            --severity-critical: #ef4444;
+            --severity-critical-bg: rgba(239, 68, 68, 0.12);
+            --severity-high: #f97316;
+            --severity-high-bg: rgba(249, 115, 22, 0.12);
+            --severity-medium: #eab308;
+            --severity-medium-bg: rgba(234, 179, 8, 0.12);
+            --severity-low: #3b82f6;
+            --severity-low-bg: rgba(59, 130, 246, 0.12);
+            --severity-info: #10b981;
+            --severity-info-bg: rgba(16, 185, 129, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            line-height: 1.5;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 85% 75%, rgba(236, 72, 153, 0.1) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* Top Navbar */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .brand-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: #ffffff;
+            stroke-width: 2;
+        }
+
+        .brand-text h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(180deg, #ffffff 0%, #d1d5db 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-text p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            color: #34d399;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #10b981;
+            box-shadow: 0 0 10px #10b981;
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.85); }
+        }
+
+        .docs-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+
+        .docs-link:hover {
+            color: var(--text-main);
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        /* Glassmorphism Cards */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Scan Launch Panel */
+        .scan-launch-panel h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr auto;
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .input-group label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .input-group input {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .input-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .btn-launch {
+            background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%);
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 15px var(--primary-glow);
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-launch:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-launch:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Progress Stepper */
+        .progress-panel {
+            display: none;
+            margin-bottom: 2rem;
+        }
+
+        .progress-panel.active {
+            display: block;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+        }
+
+        .progress-title {
+            font-weight: 600;
+            color: #a5b4fc;
+        }
+
+        .progress-bar-bg {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #6366f1 0%, #ec4899 100%);
+            border-radius: 9999px;
+            transition: width 0.4s ease;
+        }
+
+        .stepper-nodes {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+            overflow-x: auto;
+        }
+
+        .step-node {
+            flex: 1;
+            padding: 0.5rem;
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.75rem;
+            text-align: center;
+            color: var(--text-dim);
+            transition: all 0.2s ease;
+        }
+
+        .step-node.active {
+            border-color: var(--primary);
+            color: #a5b4fc;
+            background: rgba(99, 102, 241, 0.1);
+            font-weight: 600;
+        }
+
+        .step-node.completed {
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #34d399;
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        /* Metrics Summary Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            transition: transform 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        .metric-card.critical .metric-value { color: var(--severity-critical); }
+        .metric-card.high .metric-value { color: var(--severity-high); }
+        .metric-card.medium .metric-value { color: var(--severity-medium); }
+        .metric-card.choke .metric-value { color: #c084fc; }
+
+        /* Filter Bar & Search */
+        .filter-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-pills {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .pill-btn {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 0.4rem 0.9rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .pill-btn:hover, .pill-btn.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--primary);
+            color: var(--text-main);
+        }
+
+        .search-box input {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.45rem 1rem;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            outline: none;
+            width: 240px;
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary);
+        }
+
+        /* Findings List */
+        .findings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .finding-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            transition: all 0.2s ease;
+        }
+
+        .finding-item:hover {
+            border-color: var(--border-highlight);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .finding-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .finding-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .severity-badge {
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .severity-badge.CRITICAL { background: var(--severity-critical-bg); color: var(--severity-critical); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .severity-badge.HIGH { background: var(--severity-high-bg); color: var(--severity-high); border: 1px solid rgba(249, 115, 22, 0.3); }
+        .severity-badge.MEDIUM { background: var(--severity-medium-bg); color: var(--severity-medium); border: 1px solid rgba(234, 179, 8, 0.3); }
+        .severity-badge.LOW { background: var(--severity-low-bg); color: var(--severity-low); border: 1px solid rgba(59, 130, 246, 0.3); }
+
+        .finding-meta {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.85rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .meta-asset {
+            color: #a5b4fc;
+            background: rgba(99, 102, 241, 0.1);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .finding-desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        .remediation-box {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px dashed rgba(99, 102, 241, 0.3);
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+            font-size: 0.83rem;
+        }
+
+        .remediation-label {
+            font-weight: 600;
+            color: #34d399;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .remediation-text {
+            color: #d1d5db;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Action Toolbar */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-sarif {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #34d399;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 0.5rem 1.25rem;
+            border-radius: 8px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-sarif:hover {
+            background: rgba(16, 185, 129, 0.25);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-dim);
+        }
+
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 1rem;
+            stroke: var(--text-dim);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>SentinelOS</h1>
+                    <p>AI Security Orchestrator & Vulnerability Engine</p>
+                </div>
+            </div>
+            <div class="nav-actions">
+                <div class="status-badge">
+                    <span class="status-dot"></span>
+                    <span>System Online</span>
+                </div>
+                <a href="/docs" target="_blank" class="docs-link">API Docs</a>
+            </div>
+        </header>
+
+        <!-- Scan Control Card -->
+        <div class="card scan-launch-panel">
+            <h2>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+                Launch Security Scan
+            </h2>
+            <div class="input-grid">
+                <div class="input-group">
+                    <label for="targetRepo">Target Codebase Path</label>
+                    <input type="text" id="targetRepo" value="X:/project/security agent" placeholder="e.g. C:/projects/my-app">
+                </div>
+                <div class="input-group">
+                    <label for="apiKey">API Authentication Key</label>
+                    <input type="password" id="apiKey" value="dev-secret-key-change-in-prod">
+                </div>
+                <button class="btn-launch" id="btnLaunch" onclick="startScan()">
+                    <span>🚀 Launch Security Audit</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Stepper -->
+        <div class="card progress-panel" id="progressPanel">
+            <div class="progress-header">
+                <span class="progress-title" id="progressStatusText">Initializing Security Audit...</span>
+                <span id="progressPercentage">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBarFill"></div>
+            </div>
+            <div class="stepper-nodes">
+                <div class="step-node" id="step-SCOPE_VALIDATION">1. Scope</div>
+                <div class="step-node" id="step-AGENTIC_SAST_ANALYSIS">2. SAST</div>
+                <div class="step-node" id="step-AGENTIC_SCA_ANALYSIS">3. SCA</div>
+                <div class="step-node" id="step-AGENTIC_SECRET_DETECTION">4. Secrets</div>
+                <div class="step-node" id="step-AGENTIC_IAC_AUDIT">5. IaC</div>
+                <div class="step-node" id="step-KNOWLEDGE_GRAPH_ANALYSIS">6. Graph</div>
+                <div class="step-node" id="step-SARIF_REPORT_GENERATION">7. SARIF</div>
+            </div>
+        </div>
+
+        <!-- Metrics Dashboard -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span class="metric-label">Total Vulnerabilities</span>
+                <span class="metric-value" id="valTotal">0</span>
+            </div>
+            <div class="metric-card critical">
+                <span class="metric-label">Critical Findings</span>
+                <span class="metric-value" id="valCritical">0</span>
+            </div>
+            <div class="metric-card high">
+                <span class="metric-label">High Severity</span>
+                <span class="metric-value" id="valHigh">0</span>
+            </div>
+            <div class="metric-card medium">
+                <span class="metric-label">Medium / Low</span>
+                <span class="metric-value" id="valMedium">0</span>
+            </div>
+            <div class="metric-card choke">
+                <span class="metric-label">Choke Point Assets</span>
+                <span class="metric-value" id="valChoke">0</span>
+            </div>
+        </div>
+
+        <!-- Findings Toolbar & List -->
+        <div class="results-header">
+            <div class="filter-section">
+                <div class="filter-pills">
+                    <button class="pill-btn active" onclick="filterCategory('ALL', this)">All</button>
+                    <button class="pill-btn" onclick="filterCategory('SAST', this)">SAST</button>
+                    <button class="pill-btn" onclick="filterCategory('SCA', this)">SCA</button>
+                    <button class="pill-btn" onclick="filterCategory('SECRET', this)">Secrets</button>
+                    <button class="pill-btn" onclick="filterCategory('IAC', this)">IaC</button>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="searchInput" oninput="applySearch()" placeholder="Search findings or files...">
+                </div>
+            </div>
+            <button class="btn-sarif" id="btnSarif" onclick="downloadSarif()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Download SARIF Report
+            </button>
+        </div>
+
+        <div class="findings-list" id="findingsContainer">
+            <div class="empty-state">
+                <svg fill="none" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                <p>No active scan results. Enter target path above and launch an audit.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentScanId = null;
+        let pollInterval = null;
+        let allFindings = [];
+        let activeCategory = 'ALL';
+
+        const stepSequence = [
+            'SCOPE_VALIDATION',
+            'AGENTIC_SAST_ANALYSIS',
+            'AGENTIC_SCA_ANALYSIS',
+            'AGENTIC_SECRET_DETECTION',
+            'AGENTIC_IAC_AUDIT',
+            'KNOWLEDGE_GRAPH_ANALYSIS',
+            'SARIF_REPORT_GENERATION'
+        ];
+
+        async function startScan() {
+            const targetRepo = document.getElementById('targetRepo').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+
+            if (!targetRepo) {
+                alert('Please specify a target repository path.');
+                return;
+            }
+
+            const btnLaunch = document.getElementById('btnLaunch');
+            btnLaunch.disabled = true;
+            btnLaunch.innerHTML = '<span>⏳ Initiating...</span>';
+
+            document.getElementById('progressPanel').classList.add('active');
+            document.getElementById('btnSarif').style.display = 'none';
+
+            try {
+                const resp = await fetch('/api/v1/scan/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': apiKey
+                    },
+                    body: JSON.stringify({
+                        target_repo: targetRepo,
+                        whitelisted_domains: []
+                    })
+                });
+
+                if (!resp.ok) {
+                    throw new Error(`Server returned ${resp.status}`);
+                }
+
+                const data = await resp.json();
+                currentScanId = data.scan_id;
+
+                if (pollInterval) clearInterval(pollInterval);
+                pollInterval = setInterval(pollScanStatus, 1000);
+            } catch (err) {
+                alert('Failed to launch scan: ' + err.message);
+                btnLaunch.disabled = false;
+                btnLaunch.innerHTML = '<span>🚀 Launch Security Audit</span>';
+            }
+        }
+
+        async function pollScanStatus() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            try {
+                const resp = await fetch(`/api/v1/scan/${currentScanId}`, {
+                    headers: { 'X-API-Key': apiKey }
+                });
+
+                if (!resp.ok) return;
+
+                const data = await resp.json();
+                updateProgress(data.current_step);
+                
+                if (data.findings && data.findings.length > 0) {
+                    allFindings = data.findings;
+                    updateMetrics(data);
+                    renderFindings();
+                }
+
+                if (data.current_step === 'SARIF_REPORT_GENERATION' || data.sarif_output) {
+                    clearInterval(pollInterval);
+                    document.getElementById('btnLaunch').disabled = false;
+                    document.getElementById('btnLaunch').innerHTML = '<span>🚀 Launch Security Audit</span>';
+                    document.getElementById('progressStatusText').innerText = '✅ Security Audit Completed';
+                    document.getElementById('btnSarif').style.display = 'inline-flex';
+                }
+            } catch (err) {
+                console.error('Polling error:', err);
+            }
+        }
+
+        function updateProgress(currentStep) {
+            const index = stepSequence.indexOf(currentStep);
+            let pct = 0;
+            if (index >= 0) {
+                pct = Math.round(((index + 1) / stepSequence.length) * 100);
+            } else if (currentStep === 'INIT') {
+                pct = 5;
+            }
+
+            document.getElementById('progressBarFill').style.width = pct + '%';
+            document.getElementById('progressPercentage').innerText = pct + '%';
+            document.getElementById('progressStatusText').innerText = `Running Step: ${currentStep.replace(/_/g, ' ')}`;
+
+            stepSequence.forEach((step, idx) => {
+                const el = document.getElementById(`step-${step}`);
+                if (!el) return;
+                el.classList.remove('active', 'completed');
+                if (idx < index) {
+                    el.classList.add('completed');
+                } else if (idx === index) {
+                    el.classList.add('active');
+                }
+            });
+        }
+
+        function updateMetrics(data) {
+            document.getElementById('valTotal').innerText = data.findings.length;
+            
+            const critical = data.findings.filter(f => f.severity === 'CRITICAL').length;
+            const high = data.findings.filter(f => f.severity === 'HIGH').length;
+            const medLow = data.findings.filter(f => f.severity === 'MEDIUM' || f.severity === 'LOW').length;
+
+            document.getElementById('valCritical').innerText = critical;
+            document.getElementById('valHigh').innerText = high;
+            document.getElementById('valMedium').innerText = medLow;
+            document.getElementById('valChoke').innerText = data.choke_points ? data.choke_points.length : 0;
+        }
+
+        function filterCategory(cat, el) {
+            activeCategory = cat;
+            document.querySelectorAll('.pill-btn').forEach(btn => btn.classList.remove('active'));
+            el.classList.add('active');
+            renderFindings();
+        }
+
+        function applySearch() {
+            renderFindings();
+        }
+
+        function renderFindings() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const container = document.getElementById('findingsContainer');
+
+            let filtered = allFindings.filter(f => {
+                const matchesCat = activeCategory === 'ALL' || f.category === activeCategory;
+                const matchesQuery = !query || 
+                    f.title.toLowerCase().includes(query) || 
+                    f.affected_asset.toLowerCase().includes(query) || 
+                    f.rule_id.toLowerCase().includes(query);
+                return matchesCat && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>No findings match the current filter criteria.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(f => `
+                <div class="finding-item">
+                    <div class="finding-header">
+                        <span class="finding-title">${escapeHtml(f.title)}</span>
+                        <span class="severity-badge ${f.severity}">${f.severity}</span>
+                    </div>
+                    <div class="finding-meta">
+                        <span class="meta-asset">📍 ${escapeHtml(f.affected_asset)}:${f.line_number || 1}</span>
+                        <span>[Rule: ${escapeHtml(f.rule_id)}]</span>
+                        <span>[Category: ${escapeHtml(f.category)}]</span>
+                    </div>
+                    <div class="finding-desc">${escapeHtml(f.description)}</div>
+                    ${f.remediation_suggestion ? `
+                        <div class="remediation-box">
+                            <div class="remediation-label">💡 Recommended Remediation</div>
+                            <div class="remediation-text">${escapeHtml(f.remediation_suggestion)}</div>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        async function downloadSarif() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            try {
+                const resp = await fetch(`/api/v1/scan/${currentScanId}/sarif`, {
+                    headers: { 'X-API-Key': apiKey }
+                });
+                if (!resp.ok) {
+                    throw new Error(`Download failed with status ${resp.status}`);
+                }
+                const blob = await resp.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `sentinelos-${currentScanId}.sarif`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                alert('Failed to download SARIF report: ' + err.message);
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+    </script>
+</body>
+</html>

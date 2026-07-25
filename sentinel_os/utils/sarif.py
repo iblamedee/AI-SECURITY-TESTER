@@ -1,5 +1,5 @@
 from typing import List, Dict, Any
-from schemas import (
+from sentinel_os.schemas import (
     Finding, Severity, SarifReport, SarifRun, SarifTool, 
     SarifToolDriver, SarifReportingDescriptor, SarifResult, 
     SarifLocation, SarifPhysicalLocation, SarifRegion, SarifMessage

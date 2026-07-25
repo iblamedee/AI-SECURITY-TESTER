@@ -1,12 +1,24 @@
+import os
 import uuid
 from fastapi import FastAPI, Depends, BackgroundTasks, HTTPException, Response
-from config import settings
-from schemas import ScanRequest, AgentState
-from security import verify_api_key
-from orchestrator.graph_engine import engine
+from fastapi.responses import HTMLResponse, FileResponse
+from sentinel_os.config import settings
+from sentinel_os.schemas import ScanRequest, AgentState
+from sentinel_os.security import verify_api_key
+from sentinel_os.orchestrator.graph_engine import engine
 
 app = FastAPI(title=settings.PROJECT_NAME, version="2.0.0")
 scan_sessions: dict[str, AgentState] = {}
+
+STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+
+@app.get("/", response_class=HTMLResponse, tags=["Dashboard"])
+async def render_dashboard():
+    index_path = os.path.join(STATIC_DIR, "index.html")
+    if os.path.exists(index_path):
+        with open(index_path, "r", encoding="utf-8") as f:
+            return f.read()
+    return "<h1>SentinelOS API Online</h1>"
 
 @app.get("/health", tags=["System"])
 async def health_check():

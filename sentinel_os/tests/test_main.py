@@ -1,8 +1,8 @@
 import pytest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
-from main import app, scan_sessions
-from config import settings
+from sentinel_os.main import app, scan_sessions
+from sentinel_os.config import settings
 
 client = TestClient(app)
 VALID_HEADERS = {settings.API_KEY_HEADER_NAME: settings.ADMIN_API_KEY}
@@ -11,8 +11,8 @@ VALID_HEADERS = {settings.API_KEY_HEADER_NAME: settings.ADMIN_API_KEY}
 def clear_scan_sessions():
     scan_sessions.clear()
 
-@patch("database.graph.graph_db.add_finding_triple")
-@patch("database.graph.graph_db.find_choke_points")
+@patch("sentinel_os.database.graph.graph_db.add_finding_triple")
+@patch("sentinel_os.database.graph.graph_db.find_choke_points")
 def test_full_agent_workflow_and_sarif_export(mock_choke_points, mock_add_triple):
     mock_add_triple.return_value = None
     mock_choke_points.return_value = [{"choke_point_node": "org/repo/src/db/query.py", "incoming_paths": 3}]

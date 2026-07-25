@@ -1,8 +1,8 @@
 from langgraph.graph import StateGraph, END
-from schemas import AgentState
-from tools.scanners import AgenticScannerSuite
-from utils.sarif import SarifExporter
-from database.graph import graph_db
+from sentinel_os.schemas import AgentState
+from sentinel_os.tools.scanners import AgenticScannerSuite
+from sentinel_os.utils.sarif import SarifExporter
+from sentinel_os.database.graph import graph_db
 
 def scope_validator_agent(state: AgentState) -> AgentState:
     state.current_step = "SCOPE_VALIDATION"

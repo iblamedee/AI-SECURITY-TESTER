@@ -1,7 +1,9 @@
 import os
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
     PROJECT_NAME: str = "SentinelOS Core"
     API_V1_STR: str = "/api/v1"
     
@@ -16,8 +18,5 @@ class Settings(BaseSettings):
     
     QDRANT_HOST: str = os.getenv("QDRANT_HOST", "localhost")
     QDRANT_PORT: int = int(os.getenv("QDRANT_PORT", 6333))
-
-    class Config:
-        env_file = ".env"
 
 settings = Settings()
